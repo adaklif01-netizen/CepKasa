@@ -338,7 +338,10 @@
               <button type="button" id="btn-month-prev" class="w-6 h-6 rounded-lg hover:bg-white/15 active:bg-white/20 flex items-center justify-center text-white transition" aria-label="Önceki Ay">
                 <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
               </button>
-              <span id="dashboard-month-label" class="text-[11px] font-semibold text-white px-1.5 whitespace-nowrap tabular-nums">Ara 2026</span>
+              <button type="button" id="btn-open-calendar" class="flex items-center gap-1 text-[11px] font-semibold text-white px-1.5 py-0.5 rounded-lg hover:bg-white/15 active:bg-white/20 whitespace-nowrap tabular-nums transition" title="Yıl ve Ay Seç">
+                <i data-lucide="calendar" class="w-3 h-3 text-teal-300 shrink-0"></i>
+                <span id="dashboard-month-label">Ara 2026</span>
+              </button>
               <button type="button" id="btn-month-next" class="w-6 h-6 rounded-lg hover:bg-white/15 active:bg-white/20 flex items-center justify-center text-white transition" aria-label="Sonraki Ay">
                 <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
               </button>
@@ -687,7 +690,7 @@
           </button>
         </div>
 
-        <p class="text-center text-[11px] text-slate-400 pb-2">CepKasa v1.2 • Veriler yalnızca bu cihazda saklanır</p>
+        <p class="text-center text-[11px] text-slate-400 pb-2">CepKasa v1.3 • Veriler yalnızca bu cihazda saklanır</p>
       </section>
 
     </main>
@@ -903,6 +906,44 @@
         </div>
         <button type="submit" class="w-full py-3 rounded-2xl bg-teal-600 text-white text-sm font-bold active:scale-[0.98] transition">Hedefi Kaydet</button>
       </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CALENDAR / YEAR-MONTH PICKER ==================== -->
+  <div id="calendar-modal" class="modal-backdrop fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end md:items-center justify-center">
+    <div class="modal-sheet sheet-body w-full max-w-md bg-white dark:bg-slate-900 rounded-t-3xl md:rounded-3xl p-5 shadow-2xl">
+      <div class="w-10 h-1 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mb-4 md:hidden"></div>
+      <div class="flex items-center justify-between mb-4">
+        <div class="min-w-0">
+          <h3 class="text-base font-bold">Takvim — Ay &amp; Yıl Seç</h3>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Hızlıca geçmiş veya gelecek aylara geçin</p>
+        </div>
+        <button type="button" data-close-modal="calendar-modal" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Year selector -->
+      <div class="flex items-center justify-between gap-2 p-2 rounded-2xl bg-slate-100 dark:bg-slate-800 mb-4">
+        <button type="button" id="cal-year-prev" class="w-9 h-9 rounded-xl bg-white dark:bg-slate-900 shadow-xs flex items-center justify-center text-slate-700 dark:text-slate-200 active:scale-95 transition" aria-label="Önceki Yıl">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i>
+        </button>
+        <span id="cal-year-label" class="text-base font-bold tabular-nums tracking-tight">2026</span>
+        <button type="button" id="cal-year-next" class="w-9 h-9 rounded-xl bg-white dark:bg-slate-900 shadow-xs flex items-center justify-center text-slate-700 dark:text-slate-200 active:scale-95 transition" aria-label="Sonraki Yıl">
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- 12 Months Grid -->
+      <div id="cal-months-grid" class="grid grid-cols-3 gap-2"></div>
+
+      <!-- Legend -->
+      <div class="flex items-center justify-center gap-4 text-[10px] text-slate-500 dark:text-slate-400 mt-4">
+        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Gelir/Gider</span>
+        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Taksit/Borç</span>
+      </div>
+
+      <button type="button" id="cal-goto-today" class="w-full mt-4 py-2.5 rounded-2xl bg-teal-600 text-white text-xs font-semibold active:scale-[0.98] transition">Bugüne / Bu Aya Dön</button>
     </div>
   </div>
 
@@ -1135,6 +1176,7 @@
 
       let currentPage = 'dashboard';
       let selectedMonth = getCurrentMonthISO();
+      let calendarYear = Number(selectedMonth.split('-')[0]);
       let hideAmounts = false;
       let txFilterType = 'all';
       let debtFilterType = 'all';
@@ -1538,6 +1580,46 @@
       }
 
       // ---------- Render Functions ----------
+      function renderCalendarModal() {
+        document.getElementById('cal-year-label').textContent = String(calendarYear);
+        const curMonthISO = getCurrentMonthISO();
+        const grid = document.getElementById('cal-months-grid');
+
+        const txMonths = new Set(data.transactions.map(t => (t.date || '').slice(0, 7)));
+        const debtMonths = new Set();
+        data.debts.forEach(d => {
+          (d.installments || []).forEach(inst => {
+            if (!inst.paid && inst.dueDate) debtMonths.add(inst.dueDate.slice(0, 7));
+          });
+        });
+
+        grid.innerHTML = MONTH_NAMES.map((name, idx) => {
+          const mStr = String(idx + 1).padStart(2, '0');
+          const key = `${calendarYear}-${mStr}`;
+          const isSelected = key === selectedMonth;
+          const isTodayMonth = key === curMonthISO;
+          const hasTx = txMonths.has(key);
+          const hasDebt = debtMonths.has(key);
+
+          return `
+            <button type="button" data-pick-month="${key}" class="flex flex-col items-center justify-center py-3 px-1.5 rounded-2xl border transition active:scale-95 ${
+              isSelected
+                ? 'bg-teal-600 text-white border-teal-600 shadow-sm'
+                : isTodayMonth
+                  ? 'bg-teal-50/70 dark:bg-teal-950/40 text-teal-800 dark:text-teal-200 border-teal-400 dark:border-teal-700'
+                  : 'bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-200 border-slate-200/70 dark:border-slate-700/70 hover:bg-slate-100 dark:hover:bg-slate-800'
+            }">
+              <span class="text-xs font-bold">${name.slice(0, 3)}</span>
+              <span class="text-[10px] ${isSelected ? 'text-teal-100' : 'text-slate-400'} mt-0.5 tabular-nums">${mStr}/${String(calendarYear).slice(-2)}</span>
+              <div class="flex items-center gap-1 mt-1.5 h-2">
+                ${hasTx ? `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-white' : 'bg-emerald-500'}"></span>` : ''}
+                ${hasDebt ? `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-amber-200' : 'bg-amber-500'}"></span>` : ''}
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+
       function renderHeader() {
         const profile = getActiveProfile();
         document.getElementById('header-profile-badge').textContent = profile.name;
@@ -2331,6 +2413,26 @@
         };
         document.getElementById('btn-month-prev').addEventListener('click', () => shiftSelectedMonth(-1));
         document.getElementById('btn-month-next').addEventListener('click', () => shiftSelectedMonth(1));
+        document.getElementById('btn-open-calendar').addEventListener('click', () => {
+          calendarYear = Number(selectedMonth.split('-')[0]);
+          renderCalendarModal();
+          openModal('calendar-modal');
+          lucide.createIcons();
+        });
+        document.getElementById('cal-year-prev').addEventListener('click', () => {
+          calendarYear -= 1;
+          renderCalendarModal();
+        });
+        document.getElementById('cal-year-next').addEventListener('click', () => {
+          calendarYear += 1;
+          renderCalendarModal();
+        });
+        document.getElementById('cal-goto-today').addEventListener('click', () => {
+          selectedMonth = getCurrentMonthISO();
+          calendarYear = Number(selectedMonth.split('-')[0]);
+          closeModal('calendar-modal');
+          renderAll();
+        });
 
         // Quick action pills
         document.querySelectorAll('.quick-action-btn').forEach(btn => {
@@ -2483,6 +2585,14 @@
             if (targetMenu) targetMenu.classList.add('hidden');
             return;
           }
+          const pickMonthBtn = e.target.closest('[data-pick-month]');
+          if (pickMonthBtn) {
+            selectedMonth = pickMonthBtn.dataset.pickMonth;
+            closeModal('calendar-modal');
+            renderAll();
+            return;
+          }
+
           const jumpDebt = e.target.closest('[data-jump-debt]');
           if (jumpDebt) {
             expandedDebtIds.add(jumpDebt.dataset.jumpDebt);
