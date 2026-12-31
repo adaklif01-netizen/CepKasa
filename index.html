@@ -293,7 +293,10 @@
               <h1 class="text-base font-bold tracking-tight leading-none truncate">CepKasa</h1>
               <span id="header-profile-badge" class="px-1.5 py-0.5 text-[10px] font-semibold rounded-md bg-teal-500/10 text-teal-700 dark:text-teal-300 truncate max-w-[100px]">Ana</span>
             </div>
-            <p id="header-subtitle" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">Aralık 2026 Özeti</p>
+            <button type="button" data-open-calendar class="flex items-center gap-0.5 text-[11px] text-slate-500 dark:text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 active:opacity-70 mt-0.5 truncate max-w-full transition" title="Takvimi Aç">
+              <span id="header-subtitle" class="truncate">Aralık 2026 Özeti</span>
+              <i data-lucide="chevron-down" class="w-3 h-3 shrink-0 opacity-75"></i>
+            </button>
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
@@ -425,7 +428,10 @@
         <div class="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
           <div class="flex items-center justify-between mb-3">
             <h2 class="text-sm font-bold">Harcama Dağılımı</h2>
-            <span id="chart-cat-period" class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Bu Ay</span>
+            <button type="button" data-open-calendar class="flex items-center gap-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 active:opacity-70 transition" title="Takvimi Aç">
+              <span id="chart-cat-period">Bu Ay</span>
+              <i data-lucide="chevron-down" class="w-3 h-3 shrink-0 opacity-75"></i>
+            </button>
           </div>
           <div class="relative h-56 w-full">
             <canvas id="chart-categories"></canvas>
@@ -690,7 +696,7 @@
           </button>
         </div>
 
-        <p class="text-center text-[11px] text-slate-400 pb-2">CepKasa v1.3 • Veriler yalnızca bu cihazda saklanır</p>
+        <p class="text-center text-[11px] text-slate-400 pb-2">CepKasa v1.4 • Veriler yalnızca bu cihazda saklanır</p>
       </section>
 
     </main>
@@ -2585,6 +2591,15 @@
             if (targetMenu) targetMenu.classList.add('hidden');
             return;
           }
+          const openCalTrigger = e.target.closest('[data-open-calendar]');
+          if (openCalTrigger) {
+            calendarYear = Number(selectedMonth.split('-')[0]);
+            renderCalendarModal();
+            openModal('calendar-modal');
+            lucide.createIcons();
+            return;
+          }
+
           const pickMonthBtn = e.target.closest('[data-pick-month]');
           if (pickMonthBtn) {
             selectedMonth = pickMonthBtn.dataset.pickMonth;
