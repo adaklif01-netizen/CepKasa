@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cepkasa-v1';
+const CACHE_NAME = 'cepkasa-v2';
 const ASSETS = [
   './',
   './index.html',

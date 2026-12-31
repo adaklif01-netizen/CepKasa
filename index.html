@@ -739,9 +739,11 @@
           </div>
         </div>
 
-        <div>
+        <div class="relative">
           <label for="tx-place" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Nereden / Yer / Banka Bilgisi</label>
-          <input type="text" id="tx-place" placeholder="Örn: Migros, Ziraat Bankası, Ahmet Bey..." class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+          <input type="text" id="tx-place" autocomplete="off" placeholder="Banka seçin veya yeni yer yazın..." class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+          <div id="tx-place-suggest" class="hidden absolute left-0 right-0 top-full mt-1 z-30 max-h-48 overflow-y-auto rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl divide-y divide-slate-100 dark:divide-slate-700/60"></div>
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-2 pb-0.5" data-quick-places-for="tx-place"></div>
         </div>
 
         <div>
@@ -772,11 +774,13 @@
               <option value="Senet / Diğer">Senet / Diğer</option>
             </select>
           </div>
-          <div>
+          <div class="relative">
             <label for="debt-place" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Banka / Yer / Kişi</label>
-            <input type="text" id="debt-place" placeholder="Örn: Akbank, Çetin Mobilya..." class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+            <input type="text" id="debt-place" autocomplete="off" placeholder="Banka seçin veya yer yazın..." class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+            <div id="debt-place-suggest" class="hidden absolute left-0 right-0 top-full mt-1 z-30 max-h-48 overflow-y-auto rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl divide-y divide-slate-100 dark:divide-slate-700/60"></div>
           </div>
         </div>
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar -mt-1.5 pb-0.5" data-quick-places-for="debt-place"></div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
@@ -917,6 +921,20 @@
         'Diğer': '#64748B'
       };
 
+      const BUILT_IN_PLACES = [
+        'Ziraat Bankası', 'Garanti BBVA', 'İş Bankası', 'Yapı Kredi', 'Akbank',
+        'Halkbank', 'VakıfBank', 'QNB', 'DenizBank', 'TEB', 'Kuveyt Türk',
+        'Albaraka Türk', 'Türkiye Finans', 'Vakıf Katılım', 'Ziraat Katılım',
+        'Emlak Katılım', 'Enpara', 'ING', 'Şekerbank', 'Fibabanka', 'ODEABANK',
+        'HSBC', 'Papara', 'Nays', 'Paycell', 'Tosla', 'Sipay', 'Param',
+        'Elden', 'Nakit / Kasa', 'Migros', 'BİM', 'A101', 'ŞOK', 'Trendyol', 'Hepsiburada'
+      ];
+
+      const QUICK_PLACE_CHIPS = [
+        'Ziraat Bankası', 'Garanti BBVA', 'İş Bankası', 'Akbank',
+        'Yapı Kredi', 'VakıfBank', 'Halkbank', 'Enpara', 'Papara', 'Elden'
+      ];
+
       const MONTH_NAMES = [
         'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
         'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'
@@ -999,6 +1017,7 @@
           baseBudget: 0,
           transactions: [],
           debts: [],
+          customPlaces: [],
           goal: {
             title: 'Acil Durum Fonu',
             target: 50000,
@@ -1126,6 +1145,7 @@
               if (!parsed.goal) parsed.goal = { title: 'Acil Durum Fonu', target: 50000, current: 0 };
               if (!parsed.currency) parsed.currency = '₺';
               if (typeof parsed.baseBudget !== 'number') parsed.baseBudget = 0;
+              if (!Array.isArray(parsed.customPlaces)) parsed.customPlaces = [];
               return parsed;
             }
           } catch (e) { /* fallback */ }
@@ -1137,6 +1157,98 @@
 
       function saveData() {
         safeSetItem(STORAGE_DATA_PREFIX + meta.activeProfileId, JSON.stringify(data));
+      }
+
+      function normalizeTR(str) {
+        return String(str || '').trim().toLocaleLowerCase('tr-TR');
+      }
+
+      function rememberCustomPlace(placeName) {
+        const clean = String(placeName || '').trim();
+        if (!clean) return;
+        const norm = normalizeTR(clean);
+        const inBuiltIn = BUILT_IN_PLACES.some(p => normalizeTR(p) === norm);
+        if (inBuiltIn) return;
+        if (!Array.isArray(data.customPlaces)) data.customPlaces = [];
+        if (!data.customPlaces.some(p => normalizeTR(p) === norm)) {
+          data.customPlaces.unshift(clean);
+        }
+      }
+
+      function getAllPlaceSuggestions() {
+        const seen = new Set();
+        const items = [];
+        const add = (name, source) => {
+          const clean = String(name || '').trim();
+          if (!clean) return;
+          const key = normalizeTR(clean);
+          if (seen.has(key)) return;
+          seen.add(key);
+          items.push({ name: clean, source });
+        };
+        (data.customPlaces || []).forEach(p => add(p, 'custom'));
+        (data.transactions || []).forEach(t => add(t.place, 'recent'));
+        (data.debts || []).forEach(d => add(d.place, 'recent'));
+        BUILT_IN_PLACES.forEach(p => add(p, 'builtin'));
+        return items;
+      }
+
+      function renderQuickPlaceChips() {
+        const customTop = (data.customPlaces || []).slice(0, 3);
+        const chipList = [...new Set([...customTop, ...QUICK_PLACE_CHIPS])].slice(0, 12);
+        document.querySelectorAll('[data-quick-places-for]').forEach(container => {
+          const targetId = container.dataset.quickPlacesFor;
+          container.innerHTML = chipList.map(name => `
+            <button type="button" data-fill-place="${escapeHtml(name)}" data-target-input="${targetId}" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/60 hover:text-teal-700 dark:hover:text-teal-300 text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700/70 whitespace-nowrap shrink-0 active:scale-95 transition">
+              ${escapeHtml(name)}
+            </button>
+          `).join('');
+        });
+      }
+
+      function renderPlaceSuggestions(inputId, menuId) {
+        const input = document.getElementById(inputId);
+        const menu = document.getElementById(menuId);
+        if (!input || !menu) return;
+        const rawQuery = input.value.trim();
+        const q = normalizeTR(rawQuery);
+        const all = getAllPlaceSuggestions();
+        const matches = q ? all.filter(item => normalizeTR(item.name).includes(q)) : all;
+        const exactExists = q && all.some(item => normalizeTR(item.name) === q);
+
+        const rows = matches.slice(0, 14).map(item => `
+          <button type="button" data-pick-place="${escapeHtml(item.name)}" data-target-input="${inputId}" data-target-menu="${menuId}" class="w-full px-3.5 py-2.5 text-left text-xs flex items-center justify-between gap-2 hover:bg-teal-50 dark:hover:bg-teal-950/50 active:bg-teal-100 dark:active:bg-teal-900/50 transition">
+            <span class="font-medium text-slate-800 dark:text-slate-100 truncate">${escapeHtml(item.name)}</span>
+            <span class="text-[10px] shrink-0 ${item.source === 'builtin' ? 'text-slate-400' : 'text-teal-600 dark:text-teal-400 font-semibold'}">${item.source === 'builtin' ? 'Banka / Yer' : 'Kayıtlı'}</span>
+          </button>
+        `);
+
+        if (rawQuery && !exactExists) {
+          rows.unshift(`
+            <button type="button" data-pick-place="${escapeHtml(rawQuery)}" data-target-input="${inputId}" data-target-menu="${menuId}" class="w-full px-3.5 py-2.5 text-left text-xs flex items-center gap-2 bg-teal-50/70 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 font-semibold">
+              <span class="truncate">+ "${escapeHtml(rawQuery)}" olarak kullan &amp; kaydet</span>
+            </button>
+          `);
+        }
+
+        if (rows.length === 0) {
+          menu.classList.add('hidden');
+          menu.innerHTML = '';
+          return;
+        }
+        menu.innerHTML = rows.join('');
+        menu.classList.remove('hidden');
+      }
+
+      function setupPlaceAutocomplete(inputId, menuId) {
+        const input = document.getElementById(inputId);
+        const menu = document.getElementById(menuId);
+        if (!input || !menu) return;
+        input.addEventListener('focus', () => renderPlaceSuggestions(inputId, menuId));
+        input.addEventListener('input', () => renderPlaceSuggestions(inputId, menuId));
+        input.addEventListener('blur', () => {
+          setTimeout(() => menu.classList.add('hidden'), 160);
+        });
       }
 
       function getActiveProfile() {
@@ -1945,6 +2057,7 @@
         } else {
           setEntryMode(mode);
         }
+        renderQuickPlaceChips();
         openModal('entry-modal');
       }
 
@@ -2037,6 +2150,9 @@
 
       // ---------- Event Wiring ----------
       function bindEvents() {
+        setupPlaceAutocomplete('tx-place', 'tx-place-suggest');
+        setupPlaceAutocomplete('debt-place', 'debt-place-suggest');
+        renderQuickPlaceChips();
         // Navigation
         document.querySelectorAll('.nav-btn').forEach(btn => {
           btn.addEventListener('click', () => switchPage(btn.dataset.nav));
@@ -2110,6 +2226,7 @@
             note: document.getElementById('tx-note').value.trim()
           };
           if (!obj.title || !(obj.amount > 0)) return;
+          rememberCustomPlace(obj.place);
 
           if (editId) {
             const idx = data.transactions.findIndex(t => t.id === editId);
@@ -2138,6 +2255,7 @@
           const note = document.getElementById('debt-note').value.trim();
 
           if (!title || !(total > 0) || !firstDue) return;
+          rememberCustomPlace(place);
 
           const baseInst = Math.floor((total / count) * 100) / 100;
           const installments = Array.from({ length: count }, (_, i) => ({
@@ -2191,6 +2309,29 @@
 
         // Delegated actions for dynamic lists
         document.body.addEventListener('click', (e) => {
+          const fillPlaceBtn = e.target.closest('[data-fill-place]');
+          if (fillPlaceBtn) {
+            const targetInput = document.getElementById(fillPlaceBtn.dataset.targetInput);
+            if (targetInput) {
+              targetInput.value = fillPlaceBtn.dataset.fillPlace;
+              targetInput.dispatchEvent(new Event('change'));
+            }
+            return;
+          }
+
+          const pickPlaceBtn = e.target.closest('[data-pick-place]');
+          if (pickPlaceBtn) {
+            const targetInput = document.getElementById(pickPlaceBtn.dataset.targetInput);
+            const targetMenu = document.getElementById(pickPlaceBtn.dataset.targetMenu);
+            if (targetInput) {
+              targetInput.value = pickPlaceBtn.dataset.pickPlace;
+              rememberCustomPlace(pickPlaceBtn.dataset.pickPlace);
+              saveData();
+              renderQuickPlaceChips();
+            }
+            if (targetMenu) targetMenu.classList.add('hidden');
+            return;
+          }
           const jumpDebt = e.target.closest('[data-jump-debt]');
           if (jumpDebt) {
             expandedDebtIds.add(jumpDebt.dataset.jumpDebt);
