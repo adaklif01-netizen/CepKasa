@@ -55,7 +55,7 @@
     html, body {
       width: 100%;
       max-width: 100%;
-      overflow-x: hidden;
+      overflow-x: clip;
       margin: 0;
       padding: 0;
       -webkit-text-size-adjust: 100%;
@@ -71,9 +71,17 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Prevent iOS Safari auto-zoom on form focus */
+    /* Prevent iOS Safari auto-zoom and horizontal overflow on form controls */
     input, select, textarea {
       font-size: 16px !important;
+      max-width: 100%;
+      min-width: 0;
+    }
+    input[type="date"], input[type="month"] {
+      -webkit-appearance: none;
+      appearance: none;
+      min-width: 0;
+      width: 100%;
       max-width: 100%;
     }
 
@@ -128,6 +136,9 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.22s ease;
+      width: 100vw;
+      max-width: 100%;
+      overflow-x: hidden;
     }
 
     .modal-backdrop.open {
@@ -138,6 +149,10 @@
     .modal-sheet {
       transform: translateY(100%);
       transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      overflow-x: hidden;
     }
 
     .modal-backdrop.open .modal-sheet {
@@ -405,7 +420,7 @@
         </button>
 
         <!-- Summary KPI Row -->
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-2 gap-3 w-full min-w-0">
           <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 min-w-0">
             <div class="flex items-center justify-between gap-1">
               <span class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">Toplam Kalan Borç</span>
@@ -696,7 +711,7 @@
           </button>
         </div>
 
-        <p class="text-center text-[11px] text-slate-400 pb-2">CepKasa v1.4 • Veriler yalnızca bu cihazda saklanır</p>
+        <p class="text-center text-[11px] text-slate-400 pb-2">CepKasa v1.5 • Veriler yalnızca bu cihazda saklanır</p>
       </section>
 
     </main>
@@ -730,7 +745,7 @@
 
   <!-- ==================== MODAL: ADD / EDIT TRANSACTION OR DEBT ==================== -->
   <div id="entry-modal" class="modal-backdrop fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end md:items-center justify-center">
-    <div class="modal-sheet sheet-body w-full max-w-lg max-h-[92dvh] overflow-y-auto bg-white dark:bg-slate-900 rounded-t-3xl md:rounded-3xl p-5 shadow-2xl">
+    <div class="modal-sheet sheet-body w-full max-w-lg max-h-[92dvh] overflow-y-auto overflow-x-hidden bg-white dark:bg-slate-900 rounded-t-3xl md:rounded-3xl p-4 sm:p-5 shadow-2xl">
       <div class="w-10 h-1 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mb-4 md:hidden"></div>
       <div class="flex items-center justify-between mb-4">
         <h3 id="entry-modal-title" class="text-base font-bold">Yeni Kayıt</h3>
@@ -747,16 +762,16 @@
       </div>
 
       <!-- Transaction Form (Expense / Income) -->
-      <form id="form-tx" class="space-y-3.5">
+      <form id="form-tx" class="space-y-3.5 w-full min-w-0 max-w-full">
         <input type="hidden" id="tx-edit-id">
         <input type="hidden" id="tx-type" value="expense">
 
-        <div class="grid grid-cols-2 gap-3">
-          <div>
+        <div class="grid grid-cols-2 gap-3 w-full min-w-0">
+          <div class="min-w-0">
             <label for="tx-amount" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Tutar *</label>
             <input type="number" id="tx-amount" step="0.01" min="0.01" inputmode="decimal" required placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold tabular-nums">
           </div>
-          <div>
+          <div class="min-w-0">
             <label for="tx-date" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Tarih *</label>
             <input type="date" id="tx-date" required class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
           </div>
@@ -767,12 +782,12 @@
           <input type="text" id="tx-title" required placeholder="Örn: Haftalık market, kira, maaş..." class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
-          <div>
+        <div class="grid grid-cols-2 gap-3 w-full min-w-0">
+          <div class="min-w-0">
             <label for="tx-category" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Kategori</label>
             <select id="tx-category" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"></select>
           </div>
-          <div>
+          <div class="min-w-0">
             <label for="tx-method" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Neyle Ödendi?</label>
             <select id="tx-method" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
               <option value="Nakit">Nakit</option>
@@ -785,11 +800,11 @@
           </div>
         </div>
 
-        <div class="relative">
+        <div class="relative w-full min-w-0 max-w-full">
           <label for="tx-place" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Nereden / Yer / Banka Bilgisi</label>
           <input type="text" id="tx-place" autocomplete="off" placeholder="Banka seçin veya yeni yer yazın..." class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
           <div id="tx-place-suggest" class="hidden absolute left-0 right-0 top-full mt-1 z-30 max-h-48 overflow-y-auto rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl divide-y divide-slate-100 dark:divide-slate-700/60"></div>
-          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-2 pb-0.5" data-quick-places-for="tx-place"></div>
+          <div class="flex items-center gap-1.5 w-full max-w-full min-w-0 overflow-x-auto no-scrollbar pt-2 pb-0.5" style="-webkit-overflow-scrolling: touch;" data-quick-places-for="tx-place"></div>
         </div>
 
         <div>
@@ -801,7 +816,7 @@
       </form>
 
       <!-- Debt / Installment Form -->
-      <form id="form-debt" class="space-y-3.5 hidden">
+      <form id="form-debt" class="space-y-3.5 hidden w-full min-w-0 max-w-full">
         <input type="hidden" id="debt-edit-id">
 
         <div>
@@ -809,8 +824,8 @@
           <input type="text" id="debt-title" required placeholder="Örn: Mobilya Elden Taksit, İhtiyaç Kredisi..." class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
-          <div>
+        <div class="grid grid-cols-2 gap-3 w-full min-w-0">
+          <div class="min-w-0">
             <label for="debt-type" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Borç Türü</label>
             <select id="debt-type" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
               <option value="Elden Taksit">Elden Taksit</option>
@@ -820,20 +835,20 @@
               <option value="Senet / Diğer">Senet / Diğer</option>
             </select>
           </div>
-          <div class="relative">
+          <div class="relative min-w-0">
             <label for="debt-place" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Banka / Yer / Kişi</label>
             <input type="text" id="debt-place" autocomplete="off" placeholder="Banka seçin veya yer yazın..." class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
             <div id="debt-place-suggest" class="hidden absolute left-0 right-0 top-full mt-1 z-30 max-h-48 overflow-y-auto rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl divide-y divide-slate-100 dark:divide-slate-700/60"></div>
           </div>
         </div>
-        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar -mt-1.5 pb-0.5" data-quick-places-for="debt-place"></div>
+        <div class="flex items-center gap-1.5 w-full max-w-full min-w-0 overflow-x-auto no-scrollbar -mt-1.5 pb-0.5" style="-webkit-overflow-scrolling: touch;" data-quick-places-for="debt-place"></div>
 
-        <div class="grid grid-cols-2 gap-3">
-          <div>
+        <div class="grid grid-cols-2 gap-3 w-full min-w-0">
+          <div class="min-w-0">
             <label for="debt-total" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Toplam Borç Tutarı *</label>
             <input type="number" id="debt-total" step="0.01" min="0.01" inputmode="decimal" required placeholder="Örn: 24000" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold tabular-nums">
           </div>
-          <div>
+          <div class="min-w-0">
             <label for="debt-count" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Taksit Sayısı *</label>
             <input type="number" id="debt-count" min="1" max="60" value="6" inputmode="numeric" required class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold tabular-nums">
           </div>
@@ -844,12 +859,12 @@
           <span id="debt-installment-preview" class="font-bold text-amber-800 dark:text-amber-300 tabular-nums">₺0</span>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
-          <div>
+        <div class="grid grid-cols-2 gap-3 w-full min-w-0">
+          <div class="min-w-0">
             <label for="debt-first-due" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">İlk Son Ödeme Tarihi *</label>
             <input type="date" id="debt-first-due" required class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
           </div>
-          <div>
+          <div class="min-w-0">
             <label for="debt-freq" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Ödeme Sıklığı</label>
             <select id="debt-freq" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
               <option value="monthly">Aylık</option>
@@ -900,7 +915,7 @@
           <label for="goal-input-title" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Hedef Adı</label>
           <input type="text" id="goal-input-title" required placeholder="Örn: Acil Durum Fonu" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
         </div>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-2 gap-3 w-full min-w-0">
           <div>
             <label for="goal-input-target" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Hedef Tutar</label>
             <input type="number" id="goal-input-target" min="1" step="0.01" inputmode="decimal" required class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 tabular-nums font-bold">
