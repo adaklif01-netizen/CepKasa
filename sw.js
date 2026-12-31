@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cepkasa-v2';
+const CACHE_NAME = 'cepkasa-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -23,10 +23,18 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const isNav = event.request.mode === 'navigate' || event.request.url.endsWith('.html');
+  const fetchReq = isNav ? new Request(event.request, { cache: 'no-store' }) : event.request;
   event.respondWith(
-    fetch(event.request)
+    fetch(fetchReq)
       .then((res) => {
         if (res && res.status === 200) {
           const clone = res.clone();
